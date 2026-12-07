@@ -1,0 +1,93 @@
+name: Release desktop (Mac + Windows)
+
+# Push a tag like v2.0.1 to build and publish both installers.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: --mac
+          - os: windows-latest
+            target: --win
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - run: npm ci
+
+      - run: npm test
+
+      - name: Use tag as version
+        if: github.ref_type == 'tag'
+        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
+
+      - name: Build installer
+        run: npx electron-builder ${{ matrix.target }} --publish never
+
+      # Browsers often block a downloaded .exe from an unsigned publisher; a .zip gets through.
+      - name: Zip Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path dist/GrokShare-Setup-*.exe -DestinationPath dist/GrokShare-Windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ runner.os }}
+          path: |
+            desktop/dist/*.dmg
+            desktop/dist/GrokShare-Windows.zip
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: GrokShare ${{ github.ref_name }}
+          make_latest: true
+          files: out/*
+          body: |
+            ## Download
+            - **Mac:** the `.dmg` file (works on Intel and Apple Silicon)
+            - **Windows:** `GrokShare-Windows.zip`
+
+            ## Install on Mac
+            1. Open the `.dmg` and drag **GrokShare** onto **Applications**.
+            2. Open GrokShare. The first time, the Mac says it can't verify the app: click **Done**.
+            3. Open **System Settings → Privacy & Security**, scroll down, click **Open Anyway**, then **Open**.
+            You only do this once. Or follow **If GrokShare won't open.txt** inside the `.dmg` (one Terminal command).
+
+            ## Install on Windows
+            1. Open `GrokShare-Windows.zip`, then double-click `GrokShare-Setup-….exe` inside it.
+            2. If you see "Windows protected your PC", click **More info → Run anyway**.
+            It installs, adds a Start menu and desktop shortcut, and opens.
+
+            Press **Ctrl+K** to paste a Grok share link.

@@ -1,0 +1,12 @@
+#!/bin/bash
+# Runs automatically at the end of a .pkg install (built on a Mac with pkgbuild).
+set -euo pipefail
+
+APP="/Applications/GrokShare.app"
+
+if [[ -d "$APP" ]]; then
+  /usr/bin/xattr -cr "$APP" 2>/dev/null || true
+  /usr/bin/open "$APP" || true
+fi
+
+exit 0

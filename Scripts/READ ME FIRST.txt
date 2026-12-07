@@ -1,0 +1,25 @@
+========================================
+  HOW TO INSTALL GROKSHARE  (easy mode)
+========================================
+
+1. Open this disk image if it is not already open.
+
+2. Double-click:
+
+      1. START HERE - Install GrokShare
+
+3. If a scary warning appears ("macOS cannot verify..."):
+
+      a) Close that warning
+      b) RIGHT-CLICK (or Control-click) the same
+         "1. START HERE - Install GrokShare" icon
+      c) Click Open
+      d) Click Open again
+
+4. Wait a few seconds. GrokShare installs and opens by itself.
+
+5. Next time, open GrokShare from Applications
+   (or press Command+Space and type GrokShare).
+
+That is all. You do not need Terminal.
+========================================

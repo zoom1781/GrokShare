@@ -1,0 +1,36 @@
+# Xcode
+/build/
+DerivedData/
+*.xcuserstate
+*.xcuserdata/
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+xcuserdata/
+
+# macOS
+.DS_Store
+**/.DS_Store
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Misc
+*.swp
+*~
+.idea/
+
+# Accidental local extract of release zip
+GrokShare-1/
+GrokShare-*/
+dist/
+DerivedData/
+
+
+# Node
+node_modules/
+/package.json
+/package-lock.json

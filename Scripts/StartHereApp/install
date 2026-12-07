@@ -1,0 +1,58 @@
+#!/bin/bash
+# Friendly installer launched by double-clicking "1. START HERE - Install GrokShare.app"
+set -euo pipefail
+
+alert() {
+  /usr/bin/osascript -e "display alert \"$1\" message \"$2\" as $3" >/dev/null || true
+}
+
+notify() {
+  /usr/bin/osascript -e "display notification \"$2\" with title \"$1\"" >/dev/null || true
+}
+
+THIS_APP="$(cd "$(dirname "$0")/../.." && pwd)"
+PARENT="$(cd "$THIS_APP/.." && pwd)"
+SOURCE=""
+
+for candidate in \
+  "$PARENT/GrokShare.app" \
+  "$PARENT/GrokShare/GrokShare.app"
+do
+  if [[ -d "$candidate" ]]; then
+    SOURCE="$candidate"
+    break
+  fi
+done
+
+if [[ -z "$SOURCE" ]]; then
+  alert "Cannot find GrokShare" "Put this installer in the same folder as GrokShare.app (open the DMG first), then try again." critical
+  exit 1
+fi
+
+DEST="/Applications/GrokShare.app"
+
+# Plain progress dialog
+/usr/bin/osascript <<'EOF' >/dev/null 2>&1 &
+display dialog "Installing GrokShare into Applications…
+
+This takes a few seconds." buttons {"OK"} giving up after 2 with title "GrokShare Installer"
+EOF
+
+rm -rf "$DEST"
+/usr/bin/ditto "$SOURCE" "$DEST"
+/usr/bin/xattr -cr "$DEST" 2>/dev/null || true
+/usr/bin/xattr -cr "$THIS_APP" 2>/dev/null || true
+
+if ! /usr/bin/open "$DEST"; then
+  alert "Almost done" "GrokShare was installed in Applications, but macOS blocked opening it.
+
+Open Finder → Applications → GrokShare
+Right-click GrokShare → Open → Open" warning
+  exit 0
+fi
+
+alert "You're all set" "GrokShare is installed and open.
+
+Next time: open it from Applications or Spotlight like any other app." informational
+notify "GrokShare" "Installed in Applications"
+exit 0

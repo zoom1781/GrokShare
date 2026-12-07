@@ -1,0 +1,106 @@
+name: Release macOS app
+
+# Legacy Swift build. Manual only: release-desktop.yml now publishes releases.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: release-macos
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+
+      - name: Version
+        id: ver
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            RAW="${GITHUB_REF_NAME#v}"
+            echo "marketing=$RAW" >> "$GITHUB_OUTPUT"
+          else
+            echo "marketing=1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          fi
+          echo "build=${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "tag=v1.0.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Release app (ad-hoc sign)
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project GrokShare.xcodeproj \
+            -scheme GrokShare \
+            -configuration Release \
+            -derivedDataPath DerivedData \
+            -destination 'platform=macOS' \
+            MARKETING_VERSION="${{ steps.ver.outputs.marketing }}" \
+            CURRENT_PROJECT_VERSION="${{ steps.ver.outputs.build }}" \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            ENABLE_HARDENED_RUNTIME=NO \
+            build
+
+      - name: Locate built app
+        id: app
+        run: |
+          set -euo pipefail
+          APP="$(find DerivedData -type d -name 'GrokShare.app' | head -n 1)"
+          echo "path=$APP" >> "$GITHUB_OUTPUT"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist"
+          ls -la "$APP"
+
+      - name: Package zip + dmg
+        run: |
+          set -euo pipefail
+          chmod +x Scripts/*.command Scripts/*.sh Scripts/pkg/postinstall Scripts/StartHereApp/install
+          Scripts/package-release.sh "${{ steps.app.outputs.path }}"
+          ls -la dist
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: GrokShare-macOS
+          path: |
+            dist/GrokShare-macOS.dmg
+            dist/GrokShare.app.zip
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: GrokShare ${{ steps.ver.outputs.tag }}
+          draft: false
+          make_latest: true
+          generate_release_notes: true
+          files: |
+            dist/GrokShare-macOS.dmg
+            dist/GrokShare.app.zip
+          body: |
+            ## Download this
+            **[GrokShare-macOS.dmg](https://github.com/zoom1781/GrokShare/releases/download/${{ steps.ver.outputs.tag }}/GrokShare-macOS.dmg)**
+
+            ## Install
+            1. Open the file you downloaded
+            2. Double-click **Install GrokShare**
+            3. If the Mac asks, click **Open**
+            4. GrokShare installs, opens, and appears on your Dock
+
+            Installed copies check GitHub for newer releases and can update themselves.
+
+            (No Apple Developer fee. The Mac may ask once the first time.)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

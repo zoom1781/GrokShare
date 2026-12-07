@@ -1,0 +1,25 @@
+IF GROKSHARE WON'T OPEN
+=======================
+
+1. Drag GrokShare onto the Applications folder (in this window).
+
+2. Open Terminal:
+   press Command + Space, type Terminal, press Return.
+
+3. Copy this line, paste it into Terminal, and press Return:
+
+   xattr -dr com.apple.quarantine /Applications/GrokShare.app
+
+4. Open GrokShare from Applications. It opens normally from now on.
+
+Nothing shows up in Terminal after step 3. That means it worked.
+
+
+Why: the Mac warns about every app downloaded from the internet
+that isn't registered with Apple (Apple charges $99/year for that).
+The command removes the "downloaded from the internet" tag from
+GrokShare only.
+
+Prefer not to use Terminal? Open GrokShare once, click Done,
+then go to System Settings > Privacy & Security, scroll down,
+click Open Anyway, and enter your Mac password.

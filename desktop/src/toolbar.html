@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+  html, body { margin: 0; height: 44px; overflow: hidden; background: #111; color: #eee;
+    font: 13px -apple-system, "Segoe UI", system-ui, sans-serif; user-select: none; }
+  .bar { height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 10px;
+    -webkit-app-region: drag; border-bottom: 1px solid #2a2a2a; box-sizing: border-box; }
+  body.darwin .bar { padding-left: 84px; } /* room for the Mac window buttons */
+  button { -webkit-app-region: no-drag; background: transparent; color: #ddd; border: 0;
+    border-radius: 6px; height: 30px; min-width: 32px; padding: 0 8px; font-size: 16px; cursor: pointer; }
+  button:hover:not(:disabled) { background: #2a2a2a; }
+  button:disabled { color: #555; cursor: default; }
+  .spacer { flex: 1; }
+  #share { font-size: 13px; border: 1px solid #333; }
+  #spin { width: 14px; height: 14px; border: 2px solid #444; border-top-color: #ddd; border-radius: 50%;
+    animation: s .8s linear infinite; visibility: hidden; }
+  @keyframes s { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <button id="back" title="Back" disabled>&#x2039;</button>
+  <button id="forward" title="Forward" disabled>&#x203A;</button>
+  <button id="reload" title="Reload">&#x21BB;</button>
+  <div id="spin"></div>
+  <div class="spacer"></div>
+  <button id="share" title="Paste a Grok share link (Ctrl+K)">Open Share Link</button>
+</div>
+<script>
+  document.body.className = new URLSearchParams(location.search).get('platform') || '';
+  for (const id of ['back', 'forward', 'reload', 'share']) {
+    document.getElementById(id).addEventListener('click', () => window.grokshare.nav(id));
+  }
+  window.grokshare.onState((s) => {
+    document.getElementById('back').disabled = !s.canGoBack;
+    document.getElementById('forward').disabled = !s.canGoForward;
+    document.getElementById('spin').style.visibility = s.loading ? 'visible' : 'hidden';
+  });
+</script>
+</body>
+</html>

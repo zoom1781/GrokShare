@@ -1,0 +1,15 @@
+* text=auto
+*.command text eol=lf
+*.sh text eol=lf
+*.swift text eol=lf
+*.plist text eol=lf
+*.entitlements text eol=lf
+*.yml text eol=lf
+*.md text eol=lf
+*.pbxproj text eol=lf
+*.svg text eol=lf
+*.txt text eol=lf
+*.png binary
+*.icns binary
+*.jpg binary
+*.jpeg binary

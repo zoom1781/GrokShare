@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Open Share Link</title>
+<style>
+  body { margin: 0; padding: 18px 20px; background: #1b1b1b; color: #eee;
+    font: 13px -apple-system, "Segoe UI", system-ui, sans-serif; }
+  h1 { font-size: 15px; margin: 0 0 6px; }
+  p { margin: 0 0 12px; color: #999; }
+  input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 6px;
+    border: 1px solid #3a3a3a; background: #111; color: #eee; font-size: 13px; }
+  input:focus { outline: 2px solid #4a7dff; border-color: transparent; }
+  #err { color: #ff6b6b; font-size: 12px; min-height: 16px; margin-top: 6px; }
+  .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+  button { padding: 6px 16px; border-radius: 6px; border: 1px solid #3a3a3a; background: #2a2a2a;
+    color: #eee; font-size: 13px; cursor: pointer; }
+  button.primary { background: #4a7dff; border-color: #4a7dff; color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+</style>
+</head>
+<body>
+  <h1>Open Grok Share Link</h1>
+  <p>Paste a Grok conversation share URL, then click Open. Ctrl+K opens this again.</p>
+  <input id="url" placeholder="https://grok.com/share/…" autofocus>
+  <div id="err"></div>
+  <div class="row">
+    <button id="cancel">Cancel</button>
+    <button id="open" class="primary">Open</button>
+  </div>
+<script>
+  const input = document.getElementById('url');
+  const open = document.getElementById('open');
+  input.value = new URLSearchParams(location.search).get('prefill') || '';
+  const sync = () => { open.disabled = input.value.trim() === ''; };
+  sync();
+  input.addEventListener('input', sync);
+  input.focus();
+  input.select();
+
+  async function submit() {
+    if (open.disabled) return;
+    const err = await window.share.submit(input.value);
+    document.getElementById('err').textContent = err || '';
+  }
+  open.addEventListener('click', submit);
+  document.getElementById('cancel').addEventListener('click', () => window.share.cancel());
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') submit();
+    if (e.key === 'Escape') window.share.cancel();
+  });
+</script>
+</body>
+</html>
